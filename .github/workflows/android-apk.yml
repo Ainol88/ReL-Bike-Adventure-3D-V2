@@ -54,6 +54,7 @@ jobs:
           cat ~/.config/godot/editor_settings-4.3.tres
 
       - name: Validate project startup and scripts
+        shell: bash
         run: |
           set -o pipefail
           godot --headless --path . --quit-after 3 2>&1 | tee /tmp/godot-startup.log
