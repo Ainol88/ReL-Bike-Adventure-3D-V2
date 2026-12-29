@@ -15,7 +15,11 @@ func _physics_process(delta: float) -> void:
 
     var steer := Input.get_axis("steer_left", "steer_right")
     lane_x = clamp(lane_x + steer * steering_speed * delta, -3.4, 3.4)
-    position.x = move_toward(position.x, lane_x, 10.0 * delta)
+    var track_center := sin((-position.z) * 0.026) * 4.0 + sin((-position.z) * 0.010 + 0.8) * 2.0
+    position.x = move_toward(position.x, track_center + lane_x, 10.0 * delta)
+    var next_center := sin((-position.z + 0.5) * 0.026) * 4.0 + sin((-position.z + 0.5) * 0.010 + 0.8) * 2.0
+    var prev_center := sin((-position.z - 0.5) * 0.026) * 4.0 + sin((-position.z - 0.5) * 0.010 + 0.8) * 2.0
+    rotation.y = lerp_angle(rotation.y, atan(next_center - prev_center), min(delta * 4.0, 1.0))
     rotation.z = lerp_angle(rotation.z, -steer * 0.12, min(delta * 5.0, 1.0))
 
     velocity = Vector3(0, 0, -speed)
