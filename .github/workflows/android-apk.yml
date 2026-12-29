@@ -24,8 +24,6 @@ jobs:
 
       - name: Configure Godot export environment
         run: |
-          mkdir -p ~/.local/share/godot/export_templates
-          mkdir -p ~/.config
           mkdir -p ~/.config/godot ~/.local/share/godot/export_templates
           if [ -d /root/.config/godot ]; then
             cp -a /root/.config/godot/. ~/.config/godot/
@@ -33,15 +31,25 @@ jobs:
           if [ -d /root/.local/share/godot/export_templates/4.3.stable ]; then
             cp -a /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/
           fi
-          touch ~/.config/godot/editor_settings-4.3.tres
-          grep -q 'export/android/android_sdk_path' ~/.config/godot/editor_settings-4.3.tres || printf '\nexport/android/android_sdk_path = "/usr/lib/android-sdk"\n' >> ~/.config/godot/editor_settings-4.3.tres
-          grep -q 'export/android/java_sdk_path' ~/.config/godot/editor_settings-4.3.tres || printf 'export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"\n' >> ~/.config/godot/editor_settings-4.3.tres
-          echo "ANDROID SDK:"
-          ls -ld /usr/lib/android-sdk /usr/lib/android-sdk/platform-tools /usr/lib/android-sdk/build-tools || true
-          echo "JAVA:"
-          ls -ld /usr/lib/jvm/java-17-openjdk-amd64 || true
-          echo "GODOT EXPORT TEMPLATES:"
-          ls -la ~/.local/share/godot/export_templates || true
+          cat > ~/.config/godot/editor_settings-4.3.tres <<'EOF'
+          [export]
+          android/android_sdk_path = "/usr/lib/android-sdk"
+          android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
+          EOF
+          export ANDROID_HOME=/usr/lib/android-sdk
+          export ANDROID_SDK_ROOT=/usr/lib/android-sdk
+          echo "=== Android SDK platforms ==="
+          ls -la /usr/lib/android-sdk/platforms || true
+          echo "=== Android SDK build-tools ==="
+          ls -la /usr/lib/android-sdk/build-tools || true
+          echo "=== Android SDK packages ==="
+          find /usr/lib/android-sdk -maxdepth 3 -name source.properties -print -exec cat {} \; || true
+          echo "=== Java ==="
+          java -version
+          echo "=== Godot export templates ==="
+          ls -la ~/.local/share/godot/export_templates/4.3.stable || true
+          echo "=== Godot editor settings ==="
+          cat ~/.config/godot/editor_settings-4.3.tres
 
       - name: Import project and validate scripts
         run: |
