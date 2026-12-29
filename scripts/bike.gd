@@ -16,6 +16,7 @@ func _physics_process(delta: float) -> void:
     var steer := Input.get_axis("steer_left", "steer_right")
     lane_x = clamp(lane_x + steer * steering_speed * delta, -3.4, 3.4)
     position.x = move_toward(position.x, lane_x, 10.0 * delta)
+    rotation.z = lerp_angle(rotation.z, -steer * 0.12, min(delta * 5.0, 1.0))
 
     velocity = Vector3(0, 0, -speed)
     move_and_slide()
