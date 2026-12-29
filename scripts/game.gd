@@ -361,14 +361,28 @@ func _build_bike_visual() -> void:
     rider_upper_body = Node3D.new()
     rider_upper_body.position = Vector3(0, 1.47, 0.16)
     bike.add_child(rider_upper_body)
-    # Jersey merah-hitam dan kerah kontras.
-    _sphere(rider_upper_body, 0.20, Vector3.ZERO, Color(0.035, 0.045, 0.065), Vector3(0.90, 1.0, 0.92))
-    _rod(rider_upper_body, Vector3.ZERO, Vector3(0, 0.45, -0.38), 0.19, Color(0.82, 0.055, 0.045))
-    _box(rider_upper_body, Vector3(0.075, 0.38, 0.12), Vector3(-0.145, 0.22, -0.17), Color(0.035, 0.045, 0.065))
-    _box(rider_upper_body, Vector3(0.075, 0.38, 0.12), Vector3(0.145, 0.22, -0.17), Color(0.035, 0.045, 0.065))
-    _box(rider_upper_body, Vector3(0.24, 0.055, 0.13), Vector3(0, 0.39, -0.31), Color(0.96, 0.78, 0.12))
-    # Kepala anak dengan warna kulit, rambut hitam pendek, dan detail wajah sederhana.
+    # Kaos marun di dalam kemeja kotak-kotak hitam/putih seperti foto referensi.
     var skin := Color(0.48, 0.255, 0.16)
+    var charcoal := Color(0.045, 0.05, 0.06)
+    var gray := Color(0.42, 0.44, 0.46)
+    var light_gray := Color(0.78, 0.79, 0.77)
+    _sphere(rider_upper_body, 0.20, Vector3.ZERO, charcoal, Vector3(0.90, 1.0, 0.92))
+    # Kaos merah marun terlihat di bagian tengah kemeja yang terbuka.
+    _rod(rider_upper_body, Vector3.ZERO, Vector3(0, 0.45, -0.38), 0.19, Color(0.30, 0.025, 0.045))
+    # Dua sisi kemeja flanel kotak-kotak yang terbuka.
+    _box(rider_upper_body, Vector3(0.14, 0.39, 0.105), Vector3(-0.115, 0.22, -0.225), charcoal)
+    _box(rider_upper_body, Vector3(0.14, 0.39, 0.105), Vector3(0.115, 0.22, -0.225), charcoal)
+    # Garis kotak-kotak vertikal dan horizontal pada bagian depan kemeja.
+    for side in [-1.0, 1.0]:
+        _box(rider_upper_body, Vector3(0.018, 0.38, 0.012), Vector3(side * 0.16, 0.22, -0.286), light_gray)
+        _box(rider_upper_body, Vector3(0.018, 0.38, 0.012), Vector3(side * 0.075, 0.22, -0.286), gray)
+        _box(rider_upper_body, Vector3(0.135, 0.018, 0.012), Vector3(side * 0.115, 0.12, -0.287), light_gray)
+        _box(rider_upper_body, Vector3(0.135, 0.018, 0.012), Vector3(side * 0.115, 0.31, -0.287), gray)
+        # Lengan kemeja flanel dan manset gelap.
+        _rod(rider_upper_body, Vector3(side * 0.14, 0.35, -0.32), Vector3(side * 0.34, -0.04, -0.76), 0.083, charcoal)
+        _rod(rider_upper_body, Vector3(side * 0.31, 0.02, -0.69), Vector3(side * 0.34, -0.04, -0.76), 0.086, gray)
+        _sphere(rider_upper_body, 0.075, Vector3(side * 0.34, -0.04, -0.76), charcoal)
+    # Kepala dan detail wajah sederhana.
     _sphere(rider_upper_body, 0.22, Vector3(0, 0.58, -0.44), skin, Vector3(0.88, 1.0, 0.88))
     _sphere(rider_upper_body, 0.205, Vector3(0, 0.70, -0.405), Color(0.035, 0.028, 0.025), Vector3(1.0, 0.48, 0.92))
     for side in [-1.0, 1.0]:
@@ -377,13 +391,12 @@ func _build_bike_visual() -> void:
         _rod(rider_upper_body, Vector3(side * 0.12, 0.665, -0.625), Vector3(side * 0.045, 0.68, -0.635), 0.018, Color(0.035, 0.025, 0.02))
     _sphere(rider_upper_body, 0.035, Vector3(0, 0.565, -0.65), skin, Vector3(0.85, 0.85, 0.8))
     _rod(rider_upper_body, Vector3(-0.055, 0.505, -0.625), Vector3(0.055, 0.505, -0.625), 0.012, Color(0.12, 0.035, 0.03))
-    # Helm MTB biru gelap dan tali pengaman.
-    _sphere(rider_upper_body, 0.255, Vector3(0, 0.755, -0.445), Color(0.035, 0.075, 0.13), Vector3(1.0, 0.78, 1.08))
-    _box(rider_upper_body, Vector3(0.42, 0.045, 0.22), Vector3(0, 0.69, -0.64), Color(0.025, 0.035, 0.055))
+    # Topi baseball abu-abu seperti topi pada foto, tanpa helm sepeda.
+    _sphere(rider_upper_body, 0.245, Vector3(0, 0.755, -0.445), Color(0.25, 0.28, 0.31), Vector3(1.0, 0.62, 1.0))
+    # Lidah topi mengarah ke belakang kepala, sesuai posisi topi pada referensi.
+    _box(rider_upper_body, Vector3(0.34, 0.035, 0.20), Vector3(0, 0.70, -0.245), Color(0.20, 0.22, 0.25))
+    # Tangan tetap memegang setang.
     for side in [-1.0, 1.0]:
-        _rod(rider_upper_body, Vector3(side * 0.17, 0.57, -0.43), Vector3(side * 0.12, 0.34, -0.38), 0.018, Color(0.025, 0.03, 0.04))
-        _rod(rider_upper_body, Vector3(side * 0.14, 0.35, -0.32), Vector3(side * 0.34, -0.04, -0.76), 0.082, Color(0.82, 0.055, 0.045))
-        _sphere(rider_upper_body, 0.075, Vector3(side * 0.34, -0.04, -0.76), Color(0.025, 0.03, 0.04))
         _create_rider_leg(side, dark)
 
     # Debu halus dari roda belakang ketika sepeda melaju.
