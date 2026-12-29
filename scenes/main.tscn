@@ -1,0 +1,25 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/game.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/bike.gd" id="2"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_bike"]
+radius = 0.35
+height = 1.6
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Bike" type="CharacterBody3D" parent="."]
+position = Vector3(0, 0.5, 0)
+script = ExtResource("2")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Bike"]
+position = Vector3(0, 0.8, 0)
+shape = SubResource("CapsuleShape3D_bike")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 4.2, 8.5)
+current = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
