@@ -361,14 +361,29 @@ func _build_bike_visual() -> void:
     rider_upper_body = Node3D.new()
     rider_upper_body.position = Vector3(0, 1.47, 0.16)
     bike.add_child(rider_upper_body)
-    _sphere(rider_upper_body, 0.20, Vector3.ZERO, Color(0.88, 0.48, 0.31), Vector3(0.85, 1.0, 0.9))
-    _rod(rider_upper_body, Vector3.ZERO, Vector3(0, 0.45, -0.38), 0.19, Color(0.92, 0.18, 0.055))
-    _sphere(rider_upper_body, 0.22, Vector3(0, 0.58, -0.44), Color(0.88, 0.48, 0.31), Vector3(0.88, 1.0, 0.88))
-    _sphere(rider_upper_body, 0.255, Vector3(0, 0.75, -0.46), Color(0.96, 0.72, 0.035), Vector3(1.0, 0.82, 1.05))
-    _box(rider_upper_body, Vector3(0.40, 0.07, 0.24), Vector3(0, 0.67, -0.28), Color(0.96, 0.72, 0.035))
+    # Jersey merah-hitam dan kerah kontras.
+    _sphere(rider_upper_body, 0.20, Vector3.ZERO, Color(0.035, 0.045, 0.065), Vector3(0.90, 1.0, 0.92))
+    _rod(rider_upper_body, Vector3.ZERO, Vector3(0, 0.45, -0.38), 0.19, Color(0.82, 0.055, 0.045))
+    _box(rider_upper_body, Vector3(0.075, 0.38, 0.12), Vector3(-0.145, 0.22, -0.17), Color(0.035, 0.045, 0.065))
+    _box(rider_upper_body, Vector3(0.075, 0.38, 0.12), Vector3(0.145, 0.22, -0.17), Color(0.035, 0.045, 0.065))
+    _box(rider_upper_body, Vector3(0.24, 0.055, 0.13), Vector3(0, 0.39, -0.31), Color(0.96, 0.78, 0.12))
+    # Kepala anak dengan warna kulit, rambut hitam pendek, dan detail wajah sederhana.
+    var skin := Color(0.48, 0.255, 0.16)
+    _sphere(rider_upper_body, 0.22, Vector3(0, 0.58, -0.44), skin, Vector3(0.88, 1.0, 0.88))
+    _sphere(rider_upper_body, 0.205, Vector3(0, 0.70, -0.405), Color(0.035, 0.028, 0.025), Vector3(1.0, 0.48, 0.92))
     for side in [-1.0, 1.0]:
-        _rod(rider_upper_body, Vector3(side * 0.14, 0.35, -0.32), Vector3(side * 0.34, -0.04, -0.76), 0.075, Color(0.88, 0.48, 0.31))
-        _sphere(rider_upper_body, 0.09, Vector3(side * 0.34, -0.04, -0.76), Color(0.08, 0.08, 0.08))
+        _sphere(rider_upper_body, 0.052, Vector3(side * 0.195, 0.57, -0.43), skin, Vector3(0.72, 1.0, 0.75))
+        _sphere(rider_upper_body, 0.025, Vector3(side * 0.075, 0.615, -0.632), Color(0.025, 0.018, 0.015), Vector3(0.85, 1.0, 0.55))
+        _rod(rider_upper_body, Vector3(side * 0.12, 0.665, -0.625), Vector3(side * 0.045, 0.68, -0.635), 0.018, Color(0.035, 0.025, 0.02))
+    _sphere(rider_upper_body, 0.035, Vector3(0, 0.565, -0.65), skin, Vector3(0.85, 0.85, 0.8))
+    _rod(rider_upper_body, Vector3(-0.055, 0.505, -0.625), Vector3(0.055, 0.505, -0.625), 0.012, Color(0.12, 0.035, 0.03))
+    # Helm MTB biru gelap dan tali pengaman.
+    _sphere(rider_upper_body, 0.255, Vector3(0, 0.755, -0.445), Color(0.035, 0.075, 0.13), Vector3(1.0, 0.78, 1.08))
+    _box(rider_upper_body, Vector3(0.42, 0.045, 0.22), Vector3(0, 0.69, -0.64), Color(0.025, 0.035, 0.055))
+    for side in [-1.0, 1.0]:
+        _rod(rider_upper_body, Vector3(side * 0.17, 0.57, -0.43), Vector3(side * 0.12, 0.34, -0.38), 0.018, Color(0.025, 0.03, 0.04))
+        _rod(rider_upper_body, Vector3(side * 0.14, 0.35, -0.32), Vector3(side * 0.34, -0.04, -0.76), 0.082, Color(0.82, 0.055, 0.045))
+        _sphere(rider_upper_body, 0.075, Vector3(side * 0.34, -0.04, -0.76), Color(0.025, 0.03, 0.04))
         _create_rider_leg(side, dark)
 
     # Debu halus dari roda belakang ketika sepeda melaju.
@@ -400,10 +415,10 @@ func _create_rider_leg(side: float, dark: Color) -> void:
 
     # Segmen paha, betis, dan sepatu berada pada satu pivot yang bergerak
     # bergantian mengikuti putaran pedal.
-    _rod(hip, Vector3.ZERO, Vector3(0.0, -0.31, 0.12), 0.085, Color(0.10, 0.18, 0.76))
+    _rod(hip, Vector3.ZERO, Vector3(0.0, -0.31, 0.12), 0.085, Color(0.035, 0.045, 0.065))
     _sphere(hip, 0.075, Vector3(0.0, -0.31, 0.12), Color(0.88, 0.48, 0.31))
     _rod(hip, Vector3(0.0, -0.31, 0.12), Vector3(0.0, -0.72, 0.02), 0.063, Color(0.88, 0.48, 0.31))
-    _box(hip, Vector3(0.16, 0.09, 0.24), Vector3(0.0, -0.77, -0.02), dark)
+    _box(hip, Vector3(0.19, 0.11, 0.29), Vector3(0.0, -0.77, -0.02), Color(0.025, 0.035, 0.055))
 
 func _build_hud() -> void:
     var layer := CanvasLayer.new()
