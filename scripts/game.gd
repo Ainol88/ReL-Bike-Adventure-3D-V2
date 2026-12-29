@@ -199,7 +199,6 @@ func _build_wheel(center: Vector3) -> Node3D:
     hub_mesh.bottom_radius = 0.065
     hub_mesh.height = 0.19
     hub.mesh = hub_mesh
-    hub.rotation.z = PI / 2.0
     hub.material_override = _mat(Color(0.38, 0.42, 0.46), 0.3, 0.8)
     wheel.add_child(hub)
 
