@@ -151,11 +151,13 @@ func _rod(parent: Node3D, a: Vector3, b: Vector3, radius: float, color: Color, m
 func _build_world() -> void:
     # Tanah, bahu jalan, dan lintasan balap.
     _box(self, Vector3(180, 0.25, 390), Vector3(0, -0.42, -145), Color(0.18, 0.34, 0.15))
-    _box(self, Vector3(10.5, 0.22, 350), Vector3(0, -0.20, -145), Color(0.34, 0.245, 0.15))
-    _box(self, Vector3(0.16, 0.025, 350), Vector3(-4.85, -0.075, -145), Color(0.92, 0.88, 0.70))
-    _box(self, Vector3(0.16, 0.025, 350), Vector3(4.85, -0.075, -145), Color(0.92, 0.88, 0.70))
+    _build_track_ribbon(10.5, -0.20, 8.0, -342.0, Color(0.34, 0.245, 0.15))
+    _build_track_ribbon(0.16, -0.065, 8.0, -342.0, Color(0.92, 0.88, 0.70), -4.85)
+    _build_track_ribbon(0.16, -0.065, 8.0, -342.0, Color(0.92, 0.88, 0.70), 4.85)
     for z in range(8, -330, -12):
-        _box(self, Vector3(0.18, 0.035, 5.2), Vector3(0, -0.065, float(z)), Color(0.95, 0.88, 0.62))
+        var center_x := _track_center_x(float(z))
+        var marker := _box(self, Vector3(0.18, 0.035, 5.2), Vector3(center_x, -0.065, float(z)), Color(0.95, 0.88, 0.62))
+        marker.rotation.y = -_track_heading(float(z))
 
     # Bukit hijau sebagai latar jauh.
     for i in range(14):
@@ -217,12 +219,13 @@ func _build_world() -> void:
         _sphere(self, randf_range(0.18, 0.42), Vector3(side * randf_range(6.0, 8.0), 0.0, z), Color(0.25, 0.30, 0.20), Vector3(1.3, 0.7, 1.0))
 
     # Gerbang finis dan papan penanda.
-    _box(self, Vector3(0.35, 4.2, 0.4), Vector3(-5.0, 2.1, -FINISH_DISTANCE), Color(0.88, 0.88, 0.84))
-    _box(self, Vector3(0.35, 4.2, 0.4), Vector3(5.0, 2.1, -FINISH_DISTANCE), Color(0.88, 0.88, 0.84))
-    _box(self, Vector3(10.3, 0.42, 0.5), Vector3(0, 4.05, -FINISH_DISTANCE), Color(0.82, 0.10, 0.075))
-    _box(self, Vector3(10.0, 0.12, 0.54), Vector3(0, 3.72, -FINISH_DISTANCE), Color(0.96, 0.82, 0.12))
+    var finish_x := _track_center_x(-FINISH_DISTANCE)
+    _box(self, Vector3(0.35, 4.2, 0.4), Vector3(finish_x - 5.0, 2.1, -FINISH_DISTANCE), Color(0.88, 0.88, 0.84))
+    _box(self, Vector3(0.35, 4.2, 0.4), Vector3(finish_x + 5.0, 2.1, -FINISH_DISTANCE), Color(0.88, 0.88, 0.84))
+    _box(self, Vector3(10.3, 0.42, 0.5), Vector3(finish_x, 4.05, -FINISH_DISTANCE), Color(0.82, 0.10, 0.075))
+    _box(self, Vector3(10.0, 0.12, 0.54), Vector3(finish_x, 3.72, -FINISH_DISTANCE), Color(0.96, 0.82, 0.12))
     for i in range(10):
-        _box(self, Vector3(1.0, 0.14, 0.58), Vector3(-4.5 + float(i), 0.0, -FINISH_DISTANCE), Color(0.94, 0.94, 0.90) if i % 2 == 0 else Color(0.12, 0.12, 0.12))
+        _box(self, Vector3(1.0, 0.14, 0.58), Vector3(finish_x - 4.5 + float(i), 0.0, -FINISH_DISTANCE), Color(0.94, 0.94, 0.90) if i % 2 == 0 else Color(0.12, 0.12, 0.12))
 
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-48, -28, 0)
@@ -245,6 +248,36 @@ func _build_world() -> void:
     env.ambient_light_energy = 0.8
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     $WorldEnvironment.environment = env
+
+
+func _track_center_x(z: float) -> float:
+    return sin((-z) * 0.026) * 4.0 + sin((-z) * 0.010 + 0.8) * 2.0
+
+func _track_heading(z: float) -> float:
+    return atan((_track_center_x(z - 0.5) - _track_center_x(z + 0.5)))
+
+func _build_track_ribbon(width: float, y: float, z_start: float, z_end: float, color: Color, offset: float = 0.0) -> void:
+    var vertices := PackedVector3Array()
+    var indices := PackedInt32Array()
+    var steps := int(abs(z_end - z_start) / 1.5)
+    for i in range(steps + 1):
+        var z := lerp(z_start, z_end, float(i) / float(steps))
+        var x := _track_center_x(z) + offset
+        vertices.append(Vector3(x - width * 0.5, y, z))
+        vertices.append(Vector3(x + width * 0.5, y, z))
+        if i < steps:
+            var k := i * 2
+            indices.append_array(PackedInt32Array([k, k + 2, k + 1, k + 1, k + 2, k + 3]))
+    var arrays := []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = vertices
+    arrays[Mesh.ARRAY_INDEX] = indices
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    var surface := MeshInstance3D.new()
+    surface.mesh = mesh
+    surface.material_override = _mat(color)
+    add_child(surface)
 
 func _build_wheel(center: Vector3) -> Node3D:
     # TorusMesh Godot memakai sumbu Y. Putar seluruh roda 90 darjah pada Z
