@@ -151,7 +151,7 @@ func _rod(parent: Node3D, a: Vector3, b: Vector3, radius: float, color: Color, m
 func _build_world() -> void:
     # Tanah, bahu jalan, dan lintasan balap.
     _box(self, Vector3(180, 0.25, 390), Vector3(0, -0.42, -145), Color(0.18, 0.34, 0.15))
-    _box(self, Vector3(10.5, 0.22, 350), Vector3(0, -0.20, -145), Color(0.24, 0.24, 0.23))
+    _box(self, Vector3(10.5, 0.22, 350), Vector3(0, -0.20, -145), Color(0.34, 0.245, 0.15))
     _box(self, Vector3(0.16, 0.025, 350), Vector3(-4.85, -0.075, -145), Color(0.92, 0.88, 0.70))
     _box(self, Vector3(0.16, 0.025, 350), Vector3(4.85, -0.075, -145), Color(0.92, 0.88, 0.70))
     for z in range(8, -330, -12):
@@ -173,6 +173,42 @@ func _build_world() -> void:
             _sphere(self, randf_range(1.25, 1.9), Vector3(x, trunk_h + 0.9, float(z)), Color(randf_range(0.07, 0.12), randf_range(0.28, 0.40), 0.10), Vector3(1.0, 1.15, 1.0))
             if int(abs(z)) % 3 == 0:
                 _sphere(self, 0.75, Vector3(x + float(side) * 0.9, trunk_h + 0.65, float(z) - 0.45), Color(0.12, 0.36, 0.13), Vector3(1.2, 1.0, 1.1))
+
+    # Lapisan kanopi tambahan agar hutan terasa lebih lebat dan bertingkat.
+    for i in range(34):
+        var side: float = -1.0 if i % 2 == 0 else 1.0
+        var z: float = -randf_range(8.0, 320.0)
+        var x: float = side * randf_range(9.0, 19.0)
+        var crown_y: float = randf_range(4.2, 7.0)
+        _sphere(self, randf_range(1.0, 1.65), Vector3(x, crown_y, z), Color(randf_range(0.055, 0.10), randf_range(0.22, 0.34), 0.075), Vector3(1.35, 0.72, 1.15))
+        # Cabang-cabang lebar pada pohon tropis.
+        for branch in range(3):
+            var angle: float = TAU * float(branch) / 3.0
+            var start := Vector3(x, crown_y - 0.25, z)
+            var finish := start + Vector3(cos(angle) * 1.45, randf_range(0.15, 0.55), sin(angle) * 1.45)
+            _rod(self, start, finish, 0.055, Color(0.22, 0.13, 0.065))
+
+    # Semak tropis, pakis, dan tanaman rendah di bahu lintasan.
+    for i in range(95):
+        var side: float = -1.0 if i % 2 == 0 else 1.0
+        var z: float = -randf_range(2.0, 325.0)
+        var x: float = side * randf_range(5.5, 8.4)
+        var green := Color(randf_range(0.055, 0.12), randf_range(0.24, 0.40), randf_range(0.07, 0.13))
+        _sphere(self, randf_range(0.28, 0.58), Vector3(x, 0.12, z), green, Vector3(1.35, 0.65, 1.0))
+        if i % 3 == 0:
+            for frond in range(5):
+                var angle: float = TAU * float(frond) / 5.0
+                var base := Vector3(x, 0.10, z)
+                var tip := base + Vector3(cos(angle) * 0.62, randf_range(0.20, 0.48), sin(angle) * 0.62)
+                _rod(self, base, tip, 0.025, Color(0.12, 0.34, 0.10))
+
+    # Permukaan tanah bertekstur: kerikil dan gumpalan tanah tersebar di lintasan.
+    for i in range(210):
+        var pebble_z: float = -randf_range(3.0, 320.0)
+        var pebble_x: float = randf_range(-4.55, 4.55)
+        var pebble_size: float = randf_range(0.025, 0.075)
+        var pebble_color := Color(randf_range(0.20, 0.38), randf_range(0.15, 0.27), randf_range(0.09, 0.16))
+        _sphere(self, pebble_size, Vector3(pebble_x, -0.075, pebble_z), pebble_color, Vector3(1.8, 0.28, 1.25))
 
     # Batu kecil dan semak di tepi jalan.
     for i in range(42):
