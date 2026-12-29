@@ -9,6 +9,9 @@ var progress: ProgressBar
 var wheel_nodes: Array[Node3D] = []
 var rider_parts: Array[Node3D] = []
 var pedal_crank: Node3D
+var pedal_phase: float = 0.0
+var rider_legs: Array[Node3D] = []
+var active_touches: Dictionary = {}
 var scenery_seed: int = 8812
 
 func _ready() -> void:
@@ -31,7 +34,11 @@ func _process(delta: float) -> void:
     for wheel in wheel_nodes:
         wheel.rotate_object_local(Vector3.UP, delta * bike.speed / 0.43)
     if pedal_crank:
-        pedal_crank.rotate_x(delta * bike.speed * 1.8)
+        pedal_phase += delta * max(bike.speed, 0.0) * 1.8
+        pedal_crank.rotation.x = pedal_phase
+    for i in range(rider_legs.size()):
+        var phase_offset: float = 0.0 if i == 0 else PI
+        rider_legs[i].rotation.x = sin(pedal_phase + phase_offset) * 0.48
 
     progress.value = distance / FINISH_DISTANCE * 100.0
     hud.text = "JARAK  %dm / %dm       KECEPATAN  %d km/j" % [int(distance), int(FINISH_DISTANCE), int(bike.speed * 3.6)]
@@ -39,6 +46,36 @@ func _process(delta: float) -> void:
         finished = true
         hud.text = "FINISH!  KAMU HEBAT!"
         bike.speed = 0.0
+
+func _input(event: InputEvent) -> void:
+    # InputEventScreenTouch supports separate finger indices, so gas and steering
+    # can remain pressed together on Android.
+    if event is InputEventScreenTouch:
+        var touch := event as InputEventScreenTouch
+        if touch.pressed:
+            var action := _touch_action_at(touch.position)
+            if action != "":
+                active_touches[touch.index] = action
+                Input.action_press(action)
+        elif active_touches.has(touch.index):
+            var action_to_release: String = active_touches[touch.index]
+            Input.action_release(action_to_release)
+            active_touches.erase(touch.index)
+
+func _touch_action_at(point: Vector2) -> String:
+    var screen := get_viewport().get_visible_rect().size
+    var button_y := screen.y - 112.0
+    if point.y < button_y or point.y > button_y + 82.0:
+        return ""
+    if Rect2(26.0, button_y, 78.0, 82.0).has_point(point):
+        return "steer_left"
+    if Rect2(116.0, button_y, 78.0, 82.0).has_point(point):
+        return "steer_right"
+    if Rect2(screen.x - 104.0, button_y, 86.0, 82.0).has_point(point):
+        return "accelerate"
+    if Rect2(screen.x - 202.0, button_y, 86.0, 82.0).has_point(point):
+        return "brake"
+    return ""
 
 func _setup_input() -> void:
     _bind_key("accelerate", KEY_W)
@@ -285,9 +322,21 @@ func _build_bike_visual() -> void:
     for side in [-1.0, 1.0]:
         _rod(bike, Vector3(side * 0.14, 1.82, -0.16), Vector3(side * 0.34, 1.43, -0.60), 0.075, Color(0.88, 0.48, 0.31))
         _sphere(bike, 0.09, Vector3(side * 0.34, 1.43, -0.60), Color(0.08, 0.08, 0.08))
-        _rod(bike, Vector3(side * 0.14, 1.49, 0.12), Vector3(side * 0.25, 1.12, 0.39), 0.085, Color(0.10, 0.18, 0.76))
-        _rod(bike, Vector3(side * 0.25, 1.12, 0.39), Vector3(side * 0.10, 0.70, 0.34), 0.065, Color(0.88, 0.48, 0.31))
-        _box(bike, Vector3(0.15, 0.09, 0.24), Vector3(side * 0.10, 0.65, 0.20), dark)
+        _create_rider_leg(side, dark)
+
+
+func _create_rider_leg(side: float, dark: Color) -> void:
+    var hip := Node3D.new()
+    hip.position = Vector3(side * 0.14, 1.49, 0.12)
+    bike.add_child(hip)
+    rider_legs.append(hip)
+
+    # Segmen paha, betis, dan sepatu berada pada satu pivot yang bergerak
+    # bergantian mengikuti putaran pedal.
+    _rod(hip, Vector3.ZERO, Vector3(0.0, -0.31, 0.12), 0.085, Color(0.10, 0.18, 0.76))
+    _sphere(hip, 0.075, Vector3(0.0, -0.31, 0.12), Color(0.88, 0.48, 0.31))
+    _rod(hip, Vector3(0.0, -0.31, 0.12), Vector3(0.0, -0.72, 0.02), 0.063, Color(0.88, 0.48, 0.31))
+    _box(hip, Vector3(0.16, 0.09, 0.24), Vector3(0.0, -0.77, -0.02), dark)
 
 func _build_hud() -> void:
     var layer := CanvasLayer.new()
@@ -350,5 +399,4 @@ class TouchButton extends Button:
     var action_name: String = ""
     func _ready() -> void:
         add_theme_font_size_override("font_size", 21)
-        button_down.connect(func(): Input.action_press(action_name))
-        button_up.connect(func(): Input.action_release(action_name))
+        # Multi-touch is handled by Main._input using screen-touch indices.
