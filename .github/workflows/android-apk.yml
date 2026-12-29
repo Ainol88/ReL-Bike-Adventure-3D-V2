@@ -53,9 +53,14 @@ jobs:
           echo "=== Godot editor settings ==="
           cat ~/.config/godot/editor_settings-4.3.tres
 
-      - name: Import project and validate scripts
+      - name: Validate project startup and scripts
         run: |
-          godot --headless --editor --path . --quit
+          set -o pipefail
+          godot --headless --path . --quit-after 3 2>&1 | tee /tmp/godot-startup.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|ERROR: Failed loading" /tmp/godot-startup.log; then
+            echo "Godot startup validation failed."
+            exit 1
+          fi
 
       - name: Export debug APK
         run: |
