@@ -1,0 +1,21 @@
+extends CharacterBody3D
+
+@export var acceleration := 11.0
+@export var max_speed := 16.0
+@export var steering_speed := 6.5
+@export var brake_power := 19.0
+var speed := 0.0
+var lane_x := 0.0
+
+func _physics_process(delta: float) -> void:
+    var throttle := Input.get_action_strength("accelerate")
+    var brake := Input.get_action_strength("brake")
+    speed = move_toward(speed, throttle * max_speed, acceleration * delta)
+    speed = move_toward(speed, 0.0, brake * brake_power * delta)
+
+    var steer := Input.get_axis("steer_left", "steer_right")
+    lane_x = clamp(lane_x + steer * steering_speed * delta, -3.4, 3.4)
+    position.x = move_toward(position.x, lane_x, 10.0 * delta)
+
+    velocity = Vector3(0, 0, -speed)
+    move_and_slide()
