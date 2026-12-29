@@ -117,7 +117,7 @@ func _build_world() -> void:
         var side: float = -1.0 if i % 2 == 0 else 1.0
         var z: float = -float(i) * 25.0 - 18.0
         var hill := _sphere(self, 1.0, Vector3(side * randf_range(24.0, 42.0), -1.0, z), Color(0.20, randf_range(0.32, 0.42), 0.18), Vector3(randf_range(10.0, 17.0), randf_range(5.0, 9.0), 18.0))
-        hill.cast_shadow = true
+        hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
     # Pohon tropis di kedua sisi lintasan.
     for side in [-1, 1]:
