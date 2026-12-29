@@ -74,7 +74,7 @@ func _build_world() -> void:
         _box(self, Vector3(0.16, 0.035, 4.0), Vector3(0, -0.045, z), Color(0.92, 0.86, 0.68))
     for side in [-1, 1]:
         for z in range(0, -240, -16):
-            var x := side * randf_range(8.0, 14.0)
+            var x: float = float(side) * randf_range(8.0, 14.0)
             _box(self, Vector3(0.45, 2.5, 0.45), Vector3(x, 1.1, z), Color(0.27, 0.15, 0.07))
             var crown := SphereMesh.new()
             crown.radius = 1.8
