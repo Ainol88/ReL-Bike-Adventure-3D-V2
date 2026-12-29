@@ -32,9 +32,11 @@ jobs:
             cp -a /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/
           fi
           cat > ~/.config/godot/editor_settings-4.3.tres <<'EOF'
-          [export]
-          android/android_sdk_path = "/usr/lib/android-sdk"
-          android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "/usr/lib/android-sdk"
+          export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
           EOF
           export ANDROID_HOME=/usr/lib/android-sdk
           export ANDROID_SDK_ROOT=/usr/lib/android-sdk
