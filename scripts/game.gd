@@ -156,7 +156,7 @@ func _build_world() -> void:
     _build_track_ribbon(0.16, -0.065, 8.0, -342.0, Color(0.92, 0.88, 0.70), 4.85)
     for z in range(8, -330, -12):
         var center_x := _track_center_x(float(z))
-        var marker := _box(self, Vector3(0.18, 0.035, 5.2), Vector3(center_x, -0.065, float(z)), Color(0.95, 0.88, 0.62))
+        var marker := _box(self, Vector3(0.18, 0.035, 5.2), Vector3(center_x, _track_height(float(z)) - 0.065, float(z)), Color(0.95, 0.88, 0.62))
         marker.rotation.y = -_track_heading(float(z))
 
     # Bukit hijau sebagai latar jauh.
@@ -218,14 +218,22 @@ func _build_world() -> void:
         var z: float = -randf_range(4.0, 320.0)
         _sphere(self, randf_range(0.18, 0.42), Vector3(side * randf_range(6.0, 8.0), 0.0, z), Color(0.25, 0.30, 0.20), Vector3(1.3, 0.7, 1.0))
 
+    # Rintangan batu pada jalur: disusun bergantian agar pemain perlu menghindar.
+    _build_rock_obstacle(-58.0, -2.1, 0.62)
+    _build_rock_obstacle(-132.0, 2.0, 0.72)
+    _build_rock_obstacle(-270.0, -0.4, 0.68)
+
+    # Jembatan kayu di atas lembah, mengikuti kelokan lintasan.
+    _build_bridge(-178.0, -226.0)
+
     # Gerbang finis dan papan penanda.
     var finish_x := _track_center_x(-FINISH_DISTANCE)
-    _box(self, Vector3(0.35, 4.2, 0.4), Vector3(finish_x - 5.0, 2.1, -FINISH_DISTANCE), Color(0.88, 0.88, 0.84))
-    _box(self, Vector3(0.35, 4.2, 0.4), Vector3(finish_x + 5.0, 2.1, -FINISH_DISTANCE), Color(0.88, 0.88, 0.84))
-    _box(self, Vector3(10.3, 0.42, 0.5), Vector3(finish_x, 4.05, -FINISH_DISTANCE), Color(0.82, 0.10, 0.075))
-    _box(self, Vector3(10.0, 0.12, 0.54), Vector3(finish_x, 3.72, -FINISH_DISTANCE), Color(0.96, 0.82, 0.12))
+    _box(self, Vector3(0.35, 4.2, 0.4), Vector3(finish_x - 5.0, _track_height(-FINISH_DISTANCE) + 2.1, -FINISH_DISTANCE), Color(0.88, 0.88, 0.84))
+    _box(self, Vector3(0.35, 4.2, 0.4), Vector3(finish_x + 5.0, _track_height(-FINISH_DISTANCE) + 2.1, -FINISH_DISTANCE), Color(0.88, 0.88, 0.84))
+    _box(self, Vector3(10.3, 0.42, 0.5), Vector3(finish_x, _track_height(-FINISH_DISTANCE) + 4.05, -FINISH_DISTANCE), Color(0.82, 0.10, 0.075))
+    _box(self, Vector3(10.0, 0.12, 0.54), Vector3(finish_x, _track_height(-FINISH_DISTANCE) + 3.72, -FINISH_DISTANCE), Color(0.96, 0.82, 0.12))
     for i in range(10):
-        _box(self, Vector3(1.0, 0.14, 0.58), Vector3(finish_x - 4.5 + float(i), 0.0, -FINISH_DISTANCE), Color(0.94, 0.94, 0.90) if i % 2 == 0 else Color(0.12, 0.12, 0.12))
+        _box(self, Vector3(1.0, 0.14, 0.58), Vector3(finish_x - 4.5 + float(i), _track_height(-FINISH_DISTANCE), -FINISH_DISTANCE), Color(0.94, 0.94, 0.90) if i % 2 == 0 else Color(0.12, 0.12, 0.12))
 
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-48, -28, 0)
@@ -256,15 +264,66 @@ func _track_center_x(z: float) -> float:
 func _track_heading(z: float) -> float:
     return atan((_track_center_x(z - 0.5) - _track_center_x(z + 0.5)))
 
+func _smooth_bump(distance: float, center: float, half_width: float) -> float:
+    var t: float = clamp(1.0 - abs(distance - center) / half_width, 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+func _track_height(z: float) -> float:
+    var d: float = -z
+    # Bukit tanah: tanjakan bertahap lalu turunan.
+    var hill: float = 2.0 * _smooth_bump(d, 96.0, 28.0)
+    # Jembatan kayu sedikit lebih tinggi dari lembah di bawahnya.
+    var bridge: float = 1.25 * _smooth_bump(d, 202.0, 38.0)
+    return hill + bridge
+
+func _build_rock_obstacle(z: float, lane: float, radius: float) -> void:
+    var obstacle := StaticBody3D.new()
+    obstacle.position = Vector3(_track_center_x(z) + lane, _track_height(z) + radius * 0.68, z)
+    add_child(obstacle)
+    var rock := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 1.55
+    mesh.radial_segments = 9
+    mesh.rings = 6
+    rock.mesh = mesh
+    rock.scale = Vector3(1.25, 0.82, 1.05)
+    rock.rotation = Vector3(0.13, 0.4, -0.18)
+    rock.material_override = _mat(Color(0.29, 0.30, 0.27), 0.96)
+    obstacle.add_child(rock)
+    var collision := CollisionShape3D.new()
+    var shape := SphereShape3D.new()
+    shape.radius = radius * 0.82
+    collision.shape = shape
+    obstacle.add_child(collision)
+
+func _build_bridge(z_start: float, z_end: float) -> void:
+    var step: float = 4.0
+    var z: float = z_start
+    while z >= z_end:
+        var x: float = _track_center_x(z)
+        var deck := _box(self, Vector3(9.8, 0.22, 4.2), Vector3(x, _track_height(z) - 0.06, z), Color(0.34, 0.20, 0.095))
+        deck.rotation.y = -_track_heading(z)
+        # Papan melintang di atas geladak kayu.
+        for side in [-1.0, 1.0]:
+            var rail := _box(self, Vector3(0.18, 0.82, 4.2), Vector3(x + side * 4.65, _track_height(z) + 0.42, z), Color(0.25, 0.14, 0.065))
+            rail.rotation.y = -_track_heading(z)
+        z -= step
+    for support_z in [z_start - 5.0, (z_start + z_end) * 0.5, z_end + 5.0]:
+        var sx: float = _track_center_x(support_z)
+        for side in [-1.0, 1.0]:
+            _rod(self, Vector3(sx + side * 4.2, -0.2, support_z), Vector3(sx + side * 4.2, _track_height(support_z), support_z), 0.16, Color(0.24, 0.13, 0.06))
+
 func _build_track_ribbon(width: float, y: float, z_start: float, z_end: float, color: Color, offset: float = 0.0) -> void:
     var vertices := PackedVector3Array()
     var indices := PackedInt32Array()
     var steps := int(abs(z_end - z_start) / 1.5)
     for i in range(steps + 1):
-        var z := lerp(z_start, z_end, float(i) / float(steps))
-        var x := _track_center_x(z) + offset
-        vertices.append(Vector3(x - width * 0.5, y, z))
-        vertices.append(Vector3(x + width * 0.5, y, z))
+        var z: float = lerp(z_start, z_end, float(i) / float(steps))
+        var x: float = _track_center_x(z) + offset
+        var road_y: float = y + _track_height(z)
+        vertices.append(Vector3(x - width * 0.5, road_y, z))
+        vertices.append(Vector3(x + width * 0.5, road_y, z))
         if i < steps:
             var k := i * 2
             indices.append_array(PackedInt32Array([k, k + 2, k + 1, k + 1, k + 2, k + 3]))
