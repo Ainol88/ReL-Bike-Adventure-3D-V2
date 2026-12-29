@@ -1,14 +1,18 @@
 extends Node3D
 
-const FINISH_DISTANCE := 220.0
-var distance := 0.0
-var finished := false
+const FINISH_DISTANCE: float = 300.0
+var distance: float = 0.0
+var finished: bool = false
 var bike: CharacterBody3D
 var hud: Label
 var progress: ProgressBar
 var wheel_nodes: Array[Node3D] = []
+var rider_parts: Array[Node3D] = []
+var pedal_crank: Node3D
+var scenery_seed: int = 8812
 
 func _ready() -> void:
+    randomize()
     _setup_input()
     _build_world()
     bike = $Bike
@@ -20,18 +24,20 @@ func _process(delta: float) -> void:
         return
     distance = clamp(-bike.position.z, 0.0, FINISH_DISTANCE)
     var camera := $Camera3D as Camera3D
-    var desired := Vector3(bike.position.x * 0.45, bike.position.y + 3.8, bike.position.z + 8.0)
-    camera.position = camera.position.lerp(desired, min(delta * 4.0, 1.0))
-    camera.look_at(bike.position + Vector3(0, 0.8, -7), Vector3.UP)
+    var desired := Vector3(bike.position.x * 0.35, bike.position.y + 3.15, bike.position.z + 7.8)
+    camera.position = camera.position.lerp(desired, min(delta * 3.2, 1.0))
+    camera.look_at(bike.position + Vector3(0.0, 1.0, -5.5), Vector3.UP)
 
     for wheel in wheel_nodes:
-        wheel.rotate_object_local(Vector3(0, 0, 1), delta * bike.speed / 0.43)
+        wheel.rotate_object_local(Vector3.UP, delta * bike.speed / 0.43)
+    if pedal_crank:
+        pedal_crank.rotate_x(delta * bike.speed * 1.8)
 
     progress.value = distance / FINISH_DISTANCE * 100.0
-    hud.text = "JARAK %dm / %dm     KECEPATAN %d km/j" % [int(distance), int(FINISH_DISTANCE), int(bike.speed * 3.6)]
+    hud.text = "JARAK  %dm / %dm       KECEPATAN  %d km/j" % [int(distance), int(FINISH_DISTANCE), int(bike.speed * 3.6)]
     if distance >= FINISH_DISTANCE:
         finished = true
-        hud.text = "FINISH! SELAMAT, KAMU BERHASIL!"
+        hud.text = "FINISH!  KAMU HEBAT!"
         bike.speed = 0.0
 
 func _setup_input() -> void:
@@ -51,55 +57,38 @@ func _bind_key(action: String, keycode: Key) -> void:
     ev.physical_keycode = keycode
     InputMap.action_add_event(action, ev)
 
-func _mat(color: Color) -> StandardMaterial3D:
+func _mat(color: Color, roughness: float = 0.82, metallic: float = 0.0) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
     m.albedo_color = color
-    m.roughness = 0.85
+    m.roughness = roughness
+    m.metallic = metallic
     return m
 
-func _box(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> MeshInstance3D:
+func _box(parent: Node3D, size: Vector3, pos: Vector3, color: Color, roughness: float = 0.82) -> MeshInstance3D:
     var mesh := BoxMesh.new()
     mesh.size = size
     var node := MeshInstance3D.new()
     node.mesh = mesh
     node.position = pos
+    node.material_override = _mat(color, roughness)
+    parent.add_child(node)
+    return node
+
+func _sphere(parent: Node3D, radius: float, pos: Vector3, color: Color, scale: Vector3 = Vector3.ONE) -> MeshInstance3D:
+    var mesh := SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 2.0
+    mesh.radial_segments = 16
+    mesh.rings = 10
+    var node := MeshInstance3D.new()
+    node.mesh = mesh
+    node.position = pos
+    node.scale = scale
     node.material_override = _mat(color)
     parent.add_child(node)
     return node
 
-func _build_world() -> void:
-    _box(self, Vector3(100, 0.2, 300), Vector3(0, -0.25, -110), Color(0.19, 0.38, 0.18))
-    _box(self, Vector3(8, 0.12, 260), Vector3(0, -0.12, -110), Color(0.19, 0.19, 0.20))
-    for z in range(0, -240, -10):
-        _box(self, Vector3(0.16, 0.035, 4.0), Vector3(0, -0.045, z), Color(0.92, 0.86, 0.68))
-    for side in [-1, 1]:
-        for z in range(0, -240, -16):
-            var x: float = float(side) * randf_range(8.0, 14.0)
-            _box(self, Vector3(0.45, 2.5, 0.45), Vector3(x, 1.1, z), Color(0.27, 0.15, 0.07))
-            var crown := SphereMesh.new()
-            crown.radius = 1.8
-            crown.height = 3.6
-            var tree := MeshInstance3D.new()
-            tree.mesh = crown
-            tree.position = Vector3(x, 3.6, z)
-            tree.material_override = _mat(Color(0.10, randf_range(0.28, 0.42), 0.13))
-            add_child(tree)
-    _box(self, Vector3(9, 0.25, 0.5), Vector3(0, 3.0, -FINISH_DISTANCE), Color(0.85, 0.08, 0.06))
-    _box(self, Vector3(0.35, 3.0, 0.5), Vector3(-4.2, 1.5, -FINISH_DISTANCE), Color(0.9, 0.9, 0.9))
-    _box(self, Vector3(0.35, 3.0, 0.5), Vector3(4.2, 1.5, -FINISH_DISTANCE), Color(0.9, 0.9, 0.9))
-    var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-48, -25, 0)
-    sun.light_energy = 1.35
-    add_child(sun)
-    var env := Environment.new()
-    env.background_mode = Environment.BG_SKY
-    env.sky = Sky.new()
-    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.65, 0.72, 0.8)
-    env.ambient_light_energy = 0.8
-    $WorldEnvironment.environment = env
-
-func _rod(parent: Node3D, a: Vector3, b: Vector3, radius: float, color: Color) -> MeshInstance3D:
+func _rod(parent: Node3D, a: Vector3, b: Vector3, radius: float, color: Color, metallic: float = 0.0) -> MeshInstance3D:
     var direction: Vector3 = b - a
     var mesh := CylinderMesh.new()
     mesh.top_radius = radius
@@ -110,140 +99,238 @@ func _rod(parent: Node3D, a: Vector3, b: Vector3, radius: float, color: Color) -
     part.mesh = mesh
     part.position = (a + b) * 0.5
     part.quaternion = Quaternion(Vector3.UP, direction.normalized())
-    part.material_override = _mat(color)
+    part.material_override = _mat(color, 0.42, metallic)
     parent.add_child(part)
     return part
 
+func _build_world() -> void:
+    # Tanah, bahu jalan, dan lintasan balap.
+    _box(self, Vector3(180, 0.25, 390), Vector3(0, -0.42, -145), Color(0.18, 0.34, 0.15))
+    _box(self, Vector3(10.5, 0.22, 350), Vector3(0, -0.20, -145), Color(0.24, 0.24, 0.23))
+    _box(self, Vector3(0.16, 0.025, 350), Vector3(-4.85, -0.075, -145), Color(0.92, 0.88, 0.70))
+    _box(self, Vector3(0.16, 0.025, 350), Vector3(4.85, -0.075, -145), Color(0.92, 0.88, 0.70))
+    for z in range(8, -330, -12):
+        _box(self, Vector3(0.18, 0.035, 5.2), Vector3(0, -0.065, float(z)), Color(0.95, 0.88, 0.62))
+
+    # Bukit hijau sebagai latar jauh.
+    for i in range(14):
+        var side: float = -1.0 if i % 2 == 0 else 1.0
+        var z: float = -float(i) * 25.0 - 18.0
+        var hill := _sphere(self, 1.0, Vector3(side * randf_range(24.0, 42.0), -1.0, z), Color(0.20, randf_range(0.32, 0.42), 0.18), Vector3(randf_range(10.0, 17.0), randf_range(5.0, 9.0), 18.0))
+        hill.cast_shadow = true
+
+    # Pohon tropis di kedua sisi lintasan.
+    for side in [-1, 1]:
+        for z in range(4, -330, -14):
+            var x: float = float(side) * randf_range(8.5, 15.5)
+            var trunk_h: float = randf_range(2.8, 4.2)
+            _rod(self, Vector3(x, 0.0, float(z)), Vector3(x, trunk_h, float(z)), 0.18, Color(0.27, 0.15, 0.075))
+            _sphere(self, randf_range(1.25, 1.9), Vector3(x, trunk_h + 0.9, float(z)), Color(randf_range(0.07, 0.12), randf_range(0.28, 0.40), 0.10), Vector3(1.0, 1.15, 1.0))
+            if int(abs(z)) % 3 == 0:
+                _sphere(self, 0.75, Vector3(x + float(side) * 0.9, trunk_h + 0.65, float(z) - 0.45), Color(0.12, 0.36, 0.13), Vector3(1.2, 1.0, 1.1))
+
+    # Batu kecil dan semak di tepi jalan.
+    for i in range(42):
+        var side: float = -1.0 if i % 2 == 0 else 1.0
+        var z: float = -randf_range(4.0, 320.0)
+        _sphere(self, randf_range(0.18, 0.42), Vector3(side * randf_range(6.0, 8.0), 0.0, z), Color(0.25, 0.30, 0.20), Vector3(1.3, 0.7, 1.0))
+
+    # Gerbang finis dan papan penanda.
+    _box(self, Vector3(0.35, 4.2, 0.4), Vector3(-5.0, 2.1, -FINISH_DISTANCE), Color(0.88, 0.88, 0.84))
+    _box(self, Vector3(0.35, 4.2, 0.4), Vector3(5.0, 2.1, -FINISH_DISTANCE), Color(0.88, 0.88, 0.84))
+    _box(self, Vector3(10.3, 0.42, 0.5), Vector3(0, 4.05, -FINISH_DISTANCE), Color(0.82, 0.10, 0.075))
+    _box(self, Vector3(10.0, 0.12, 0.54), Vector3(0, 3.72, -FINISH_DISTANCE), Color(0.96, 0.82, 0.12))
+    for i in range(10):
+        _box(self, Vector3(1.0, 0.14, 0.58), Vector3(-4.5 + float(i), 0.0, -FINISH_DISTANCE), Color(0.94, 0.94, 0.90) if i % 2 == 0 else Color(0.12, 0.12, 0.12))
+
+    var sun := DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(-48, -28, 0)
+    sun.light_energy = 1.25
+    sun.shadow_enabled = true
+    add_child(sun)
+
+    var env := Environment.new()
+    env.background_mode = Environment.BG_SKY
+    var sky := Sky.new()
+    var sky_mat := ProceduralSkyMaterial.new()
+    sky_mat.sky_top_color = Color(0.12, 0.34, 0.60)
+    sky_mat.sky_horizon_color = Color(0.62, 0.78, 0.88)
+    sky_mat.ground_bottom_color = Color(0.12, 0.20, 0.10)
+    sky_mat.ground_horizon_color = Color(0.40, 0.52, 0.34)
+    sky.sky_material = sky_mat
+    env.sky = sky
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color = Color(0.70, 0.76, 0.82)
+    env.ambient_light_energy = 0.8
+    env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    $WorldEnvironment.environment = env
+
 func _build_wheel(center: Vector3) -> Node3D:
+    # TorusMesh Godot memakai sumbu Y. Putar seluruh roda 90 darjah pada Z
+    # supaya bidang roda tegak dan sejajar arah gerak basikal (bukan melintang).
     var wheel := Node3D.new()
     wheel.position = center
+    wheel.rotation.z = PI / 2.0
     bike.add_child(wheel)
 
     var tire := MeshInstance3D.new()
     var tire_mesh := TorusMesh.new()
     tire_mesh.inner_radius = 0.355
     tire_mesh.outer_radius = 0.425
-    tire_mesh.rings = 24
+    tire_mesh.rings = 32
     tire_mesh.ring_segments = 12
     tire.mesh = tire_mesh
-    tire.material_override = _mat(Color(0.025, 0.028, 0.032))
+    tire.material_override = _mat(Color(0.018, 0.021, 0.024), 0.94)
     wheel.add_child(tire)
 
     var rim := MeshInstance3D.new()
     var rim_mesh := TorusMesh.new()
-    rim_mesh.inner_radius = 0.325
+    rim_mesh.inner_radius = 0.326
     rim_mesh.outer_radius = 0.345
-    rim_mesh.rings = 24
+    rim_mesh.rings = 32
     rim_mesh.ring_segments = 8
     rim.mesh = rim_mesh
-    rim.material_override = _mat(Color(0.68, 0.72, 0.76))
+    rim.material_override = _mat(Color(0.68, 0.72, 0.76), 0.34, 0.72)
     wheel.add_child(rim)
 
     var hub := MeshInstance3D.new()
     var hub_mesh := CylinderMesh.new()
     hub_mesh.top_radius = 0.065
     hub_mesh.bottom_radius = 0.065
-    hub_mesh.height = 0.16
+    hub_mesh.height = 0.19
     hub.mesh = hub_mesh
-    hub.rotation.z = PI / 2
-    hub.material_override = _mat(Color(0.42, 0.45, 0.48))
+    hub.rotation.z = PI / 2.0
+    hub.material_override = _mat(Color(0.38, 0.42, 0.46), 0.3, 0.8)
     wheel.add_child(hub)
 
-    for i in range(12):
-        var angle: float = TAU * float(i) / 12.0
-        var outer := Vector3(cos(angle) * 0.33, sin(angle) * 0.33, 0)
-        _rod(wheel, Vector3.ZERO, outer, 0.009, Color(0.72, 0.75, 0.78))
+    # Jari-jari dibangun pada bidang XZ sebelum orientasi roda diterapkan.
+    for i in range(16):
+        var angle: float = TAU * float(i) / 16.0
+        var outer := Vector3(cos(angle) * 0.332, 0.0, sin(angle) * 0.332)
+        _rod(wheel, Vector3.ZERO, outer, 0.008, Color(0.72, 0.76, 0.80), 0.55)
 
-    wheel.rotation.y = PI / 2
+    # Blok tapak ban MTB.
+    for i in range(20):
+        var angle: float = TAU * float(i) / 20.0
+        var tread := _box(wheel, Vector3(0.075, 0.075, 0.045), Vector3(cos(angle) * 0.416, 0.0, sin(angle) * 0.416), Color(0.035, 0.038, 0.04))
+        tread.rotation.y = -angle
+
     return wheel
 
 func _build_bike_visual() -> void:
-    var frame := Color(0.035, 0.22, 0.72)
-    var dark := Color(0.055, 0.06, 0.07)
-    var metal := Color(0.62, 0.67, 0.72)
-    var rear := Vector3(0, 0.55, 0.82)
-    var front := Vector3(0, 0.55, -0.82)
-    var crank := Vector3(0, 0.57, 0.08)
-    var seat := Vector3(0, 1.12, 0.38)
-    var head_low := Vector3(0, 0.91, -0.52)
-    var head_high := Vector3(0, 1.22, -0.62)
+    var frame := Color(0.035, 0.22, 0.76)
+    var frame_light := Color(0.08, 0.38, 0.92)
+    var dark := Color(0.045, 0.052, 0.06)
+    var metal := Color(0.62, 0.68, 0.74)
+    var rear := Vector3(0, 0.43, 0.82)
+    var front := Vector3(0, 0.43, -0.82)
+    var crank := Vector3(0, 0.49, 0.08)
+    var seat := Vector3(0, 1.02, 0.38)
+    var head_low := Vector3(0, 0.83, -0.52)
+    var head_high := Vector3(0, 1.15, -0.62)
 
-    # Dua roda MTB lengkap dengan ban, velg, hub dan jari-jari.
     wheel_nodes.append(_build_wheel(rear))
     wheel_nodes.append(_build_wheel(front))
 
-    # Rangka utama sepeda berbentuk diamond.
-    _rod(bike, rear, crank, 0.045, frame)
-    _rod(bike, crank, seat, 0.045, frame)
-    _rod(bike, seat, rear, 0.045, frame)
-    _rod(bike, seat, head_low, 0.045, frame)
-    _rod(bike, crank, head_low, 0.045, frame)
-    _rod(bike, head_low, head_high, 0.065, metal)
+    # Rangka MTB diamond, dibuat simetris pada garis tengah sepeda.
+    _rod(bike, rear, crank, 0.046, frame, 0.35)
+    _rod(bike, crank, seat, 0.046, frame_light, 0.25)
+    _rod(bike, seat, rear, 0.046, frame, 0.35)
+    _rod(bike, seat, head_low, 0.046, frame_light, 0.25)
+    _rod(bike, crank, head_low, 0.046, frame, 0.35)
+    _rod(bike, head_low, head_high, 0.064, metal, 0.7)
 
-    # Garpu depan dan crown.
-    _rod(bike, head_low, front, 0.035, metal)
-    _rod(bike, head_high, Vector3(0, 1.28, -0.68), 0.045, dark)
-    _rod(bike, Vector3(-0.34, 1.28, -0.68), Vector3(0.34, 1.28, -0.68), 0.035, dark)
-    _rod(bike, Vector3(-0.34, 1.28, -0.68), Vector3(-0.42, 1.23, -0.68), 0.045, dark)
-    _rod(bike, Vector3(0.34, 1.28, -0.68), Vector3(0.42, 1.23, -0.68), 0.045, dark)
+    # Fork depan, crown dan handlebar melintang.
+    _rod(bike, head_low, front, 0.038, metal, 0.65)
+    _rod(bike, head_high, Vector3(0, 1.23, -0.68), 0.045, dark)
+    _rod(bike, Vector3(-0.43, 1.23, -0.68), Vector3(0.43, 1.23, -0.68), 0.035, dark)
+    _sphere(bike, 0.07, Vector3(-0.43, 1.23, -0.68), dark)
+    _sphere(bike, 0.07, Vector3(0.43, 1.23, -0.68), dark)
 
-    # Tiang dan sadel.
-    _rod(bike, seat, Vector3(0, 1.28, 0.43), 0.035, metal)
-    _box(bike, Vector3(0.38, 0.09, 0.20), Vector3(0, 1.32, 0.43), dark)
+    # Sadel, seatpost, stem dan grips.
+    _rod(bike, seat, Vector3(0, 1.19, 0.43), 0.035, metal, 0.65)
+    _box(bike, Vector3(0.39, 0.085, 0.18), Vector3(0, 1.23, 0.43), dark)
+    _rod(bike, Vector3(0, 1.18, -0.62), Vector3(0, 1.23, -0.68), 0.055, metal, 0.65)
+    _box(bike, Vector3(0.14, 0.09, 0.12), Vector3(-0.40, 1.23, -0.68), dark)
+    _box(bike, Vector3(0.14, 0.09, 0.12), Vector3(0.40, 1.23, -0.68), dark)
 
-    # Crankset, pedal dan rantai sederhana.
-    _rod(bike, Vector3(-0.12, 0.57, 0.08), Vector3(0.12, 0.57, 0.08), 0.055, metal)
-    _rod(bike, Vector3(0, 0.57, 0.08), Vector3(0.27, 0.57, 0.08), 0.025, metal)
-    _rod(bike, Vector3(0, 0.57, 0.08), Vector3(-0.27, 0.57, 0.08), 0.025, metal)
-    _box(bike, Vector3(0.22, 0.045, 0.10), Vector3(0.29, 0.57, 0.08), dark)
-    _box(bike, Vector3(0.22, 0.045, 0.10), Vector3(-0.29, 0.57, 0.08), dark)
-    _rod(bike, Vector3(0.045, 0.57, 0.08), Vector3(0.045, 0.55, 0.82), 0.012, metal)
-    _rod(bike, Vector3(-0.045, 0.57, 0.08), Vector3(-0.045, 0.55, 0.82), 0.012, metal)
+    # Crank, pedal dan rantai pada kedua sisi.
+    pedal_crank = Node3D.new()
+    pedal_crank.position = crank
+    bike.add_child(pedal_crank)
+    for side in [-1.0, 1.0]:
+        _rod(pedal_crank, Vector3(side * 0.10, 0, 0), Vector3(side * 0.10, 0, 0.28), 0.025, metal, 0.65)
+        _box(pedal_crank, Vector3(0.22, 0.055, 0.10), Vector3(side * 0.10, 0, 0.33), dark)
+        _rod(bike, Vector3(side * 0.065, 0.49, 0.08), Vector3(side * 0.065, 0.43, 0.82), 0.012, metal, 0.5)
+    _sphere(bike, 0.15, Vector3(0, 0.49, 0.08), dark, Vector3(0.35, 1.0, 1.0))
 
-    # Pengendara sementara; akan diganti model karakter 3D khusus pada tahap berikut.
-    _box(bike, Vector3(0.43, 0.58, 0.34), Vector3(0, 1.72, -0.02), Color(0.92, 0.20, 0.055))
-    var helmet := MeshInstance3D.new()
-    var helmet_mesh := SphereMesh.new()
-    helmet_mesh.radius = 0.25
-    helmet_mesh.height = 0.42
-    helmet.mesh = helmet_mesh
-    helmet.position = Vector3(0, 2.18, -0.16)
-    helmet.material_override = _mat(Color(0.96, 0.72, 0.04))
-    bike.add_child(helmet)
-    _rod(bike, Vector3(-0.16, 1.82, -0.12), Vector3(-0.34, 1.30, -0.60), 0.075, Color(0.88, 0.48, 0.31))
-    _rod(bike, Vector3(0.16, 1.82, -0.12), Vector3(0.34, 1.30, -0.60), 0.075, Color(0.88, 0.48, 0.31))
+    # Piringan rem dan kaliper kecil pada roda.
+    for z in [0.82, -0.82]:
+        var disc := MeshInstance3D.new()
+        var disc_mesh := CylinderMesh.new()
+        disc_mesh.top_radius = 0.19
+        disc_mesh.bottom_radius = 0.19
+        disc_mesh.height = 0.018
+        disc.mesh = disc_mesh
+        disc.position = Vector3(0.095, 0.43, z)
+        disc.rotation.z = PI / 2.0
+        disc.material_override = _mat(Color(0.66, 0.69, 0.72), 0.3, 0.8)
+        bike.add_child(disc)
+
+    # Karakter pengendara sementara dengan posisi membungkuk seperti MTB.
+    _sphere(bike, 0.20, Vector3(0, 1.47, 0.16), Color(0.88, 0.48, 0.31), Vector3(0.85, 1.0, 0.9))
+    _rod(bike, Vector3(0, 1.47, 0.16), Vector3(0, 1.92, -0.22), 0.19, Color(0.92, 0.18, 0.055))
+    _sphere(bike, 0.22, Vector3(0, 2.05, -0.28), Color(0.88, 0.48, 0.31), Vector3(0.88, 1.0, 0.88))
+    _sphere(bike, 0.255, Vector3(0, 2.22, -0.30), Color(0.96, 0.72, 0.035), Vector3(1.0, 0.82, 1.05))
+    _box(bike, Vector3(0.40, 0.07, 0.24), Vector3(0, 2.14, -0.12), Color(0.96, 0.72, 0.035))
+    for side in [-1.0, 1.0]:
+        _rod(bike, Vector3(side * 0.14, 1.82, -0.16), Vector3(side * 0.34, 1.43, -0.60), 0.075, Color(0.88, 0.48, 0.31))
+        _sphere(bike, 0.09, Vector3(side * 0.34, 1.43, -0.60), Color(0.08, 0.08, 0.08))
+        _rod(bike, Vector3(side * 0.14, 1.49, 0.12), Vector3(side * 0.25, 1.12, 0.39), 0.085, Color(0.10, 0.18, 0.76))
+        _rod(bike, Vector3(side * 0.25, 1.12, 0.39), Vector3(side * 0.10, 0.70, 0.34), 0.065, Color(0.88, 0.48, 0.31))
+        _box(bike, Vector3(0.15, 0.09, 0.24), Vector3(side * 0.10, 0.65, 0.20), dark)
 
 func _build_hud() -> void:
     var layer := CanvasLayer.new()
     add_child(layer)
+
+    var panel := PanelContainer.new()
+    panel.position = Vector2(18, 16)
+    panel.custom_minimum_size = Vector2(370, 82)
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.025, 0.055, 0.08, 0.82)
+    style.corner_radius_top_left = 12
+    style.corner_radius_top_right = 12
+    style.corner_radius_bottom_left = 12
+    style.corner_radius_bottom_right = 12
+    panel.add_theme_stylebox_override("panel", style)
+    layer.add_child(panel)
+
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 7)
+    panel.add_child(column)
     hud = Label.new()
-    hud.position = Vector2(24, 18)
-    hud.add_theme_font_size_override("font_size", 23)
+    hud.add_theme_font_size_override("font_size", 19)
     hud.add_theme_color_override("font_color", Color.WHITE)
-    hud.add_theme_color_override("font_shadow_color", Color.BLACK)
-    hud.add_theme_constant_override("shadow_offset_x", 2)
-    hud.add_theme_constant_override("shadow_offset_y", 2)
-    layer.add_child(hud)
-
+    column.add_child(hud)
     progress = ProgressBar.new()
-    progress.position = Vector2(24, 55)
-    progress.size = Vector2(300, 18)
+    progress.custom_minimum_size = Vector2(330, 14)
     progress.show_percentage = false
-    layer.add_child(progress)
+    column.add_child(progress)
 
-    var hint := Label.new()
-    hint.text = "UJI DESKTOP: W/↑ GAS   S/↓ REM   A/← KIRI   D/→ KANAN"
-    hint.position = Vector2(24, 82)
-    hint.add_theme_font_size_override("font_size", 14)
-    hint.add_theme_color_override("font_color", Color.WHITE)
-    layer.add_child(hint)
+    var title := Label.new()
+    title.text = "REl BIKE ADVENTURE  •  MTB RACE"
+    title.position = Vector2(20, 108)
+    title.add_theme_font_size_override("font_size", 13)
+    title.add_theme_color_override("font_color", Color(0.94, 0.96, 0.98))
+    layer.add_child(title)
 
-    _make_touch_button(layer, "◀", Vector2(28, -105), "steer_left", Vector2(82, 82))
-    _make_touch_button(layer, "▶", Vector2(122, -105), "steer_right", Vector2(82, 82))
-    _make_touch_button(layer, "REM", Vector2(-205, -105), "brake", Vector2(88, 82), true)
-    _make_touch_button(layer, "GAS", Vector2(-105, -105), "accelerate", Vector2(88, 82), true)
+    _make_touch_button(layer, "◀", Vector2(26, -112), "steer_left", Vector2(78, 82))
+    _make_touch_button(layer, "▶", Vector2(116, -112), "steer_right", Vector2(78, 82))
+    _make_touch_button(layer, "REM", Vector2(-202, -112), "brake", Vector2(86, 82), true)
+    _make_touch_button(layer, "GAS", Vector2(-104, -112), "accelerate", Vector2(86, 82), true)
 
-func _make_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String, dimensions: Vector2, right_side := false) -> void:
+func _make_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String, dimensions: Vector2, right_side: bool = false) -> void:
     var button := TouchButton.new()
     button.text = caption
     button.custom_minimum_size = dimensions
@@ -261,8 +348,8 @@ func _make_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, ac
     layer.add_child(button)
 
 class TouchButton extends Button:
-    var action_name := ""
+    var action_name: String = ""
     func _ready() -> void:
-        add_theme_font_size_override("font_size", 23)
+        add_theme_font_size_override("font_size", 21)
         button_down.connect(func(): Input.action_press(action_name))
         button_up.connect(func(): Input.action_release(action_name))
