@@ -26,15 +26,22 @@ jobs:
         run: |
           mkdir -p ~/.local/share/godot/export_templates
           mkdir -p ~/.config
+          mkdir -p ~/.config/godot ~/.local/share/godot/export_templates
           if [ -d /root/.config/godot ]; then
-            mv /root/.config/godot ~/.config/godot
+            cp -a /root/.config/godot/. ~/.config/godot/
           fi
           if [ -d /root/.local/share/godot/export_templates/4.3.stable ]; then
-            mv /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/4.3.stable
+            cp -a /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/
           fi
-          mkdir -p ~/.config/godot
-          printf '\nexport/android/android_sdk_path = "/usr/lib/android-sdk"\n' >> ~/.config/godot/editor_settings-4.3.tres
-          printf 'export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"\n' >> ~/.config/godot/editor_settings-4.3.tres
+          touch ~/.config/godot/editor_settings-4.3.tres
+          grep -q 'export/android/android_sdk_path' ~/.config/godot/editor_settings-4.3.tres || printf '\nexport/android/android_sdk_path = "/usr/lib/android-sdk"\n' >> ~/.config/godot/editor_settings-4.3.tres
+          grep -q 'export/android/java_sdk_path' ~/.config/godot/editor_settings-4.3.tres || printf 'export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"\n' >> ~/.config/godot/editor_settings-4.3.tres
+          echo "ANDROID SDK:"
+          ls -ld /usr/lib/android-sdk /usr/lib/android-sdk/platform-tools /usr/lib/android-sdk/build-tools || true
+          echo "JAVA:"
+          ls -ld /usr/lib/jvm/java-17-openjdk-amd64 || true
+          echo "GODOT EXPORT TEMPLATES:"
+          ls -la ~/.local/share/godot/export_templates || true
 
       - name: Import project and validate scripts
         run: |
@@ -43,7 +50,7 @@ jobs:
       - name: Export debug APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/ReL-Bike-Adventure-3D.apk
+          godot --headless --verbose --path . --export-debug "Android" build/ReL-Bike-Adventure-3D.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
