@@ -11,6 +11,8 @@ var rider_parts: Array[Node3D] = []
 var pedal_crank: Node3D
 var pedal_phase: float = 0.0
 var rider_legs: Array[Node3D] = []
+var rider_upper_body: Node3D
+var dust_particles: CPUParticles3D
 var active_touches: Dictionary = {}
 var scenery_seed: int = 8812
 
@@ -39,6 +41,12 @@ func _process(delta: float) -> void:
     for i in range(rider_legs.size()):
         var phase_offset: float = 0.0 if i == 0 else PI
         rider_legs[i].rotation.x = sin(pedal_phase + phase_offset) * 0.48
+    if rider_upper_body:
+        var steer_amount := Input.get_axis("steer_left", "steer_right")
+        rider_upper_body.rotation.z = lerp(rider_upper_body.rotation.z, -steer_amount * 0.10, min(delta * 5.0, 1.0))
+        rider_upper_body.rotation.x = sin(pedal_phase * 2.0) * 0.018
+    if dust_particles:
+        dust_particles.emitting = bike.speed > 2.0
 
     progress.value = distance / FINISH_DISTANCE * 100.0
     hud.text = "JARAK  %dm / %dm       KECEPATAN  %d km/j" % [int(distance), int(FINISH_DISTANCE), int(bike.speed * 3.6)]
@@ -313,16 +321,39 @@ func _build_bike_visual() -> void:
         disc.material_override = _mat(Color(0.66, 0.69, 0.72), 0.3, 0.8)
         bike.add_child(disc)
 
-    # Karakter pengendara sementara dengan posisi membungkuk seperti MTB.
-    _sphere(bike, 0.20, Vector3(0, 1.47, 0.16), Color(0.88, 0.48, 0.31), Vector3(0.85, 1.0, 0.9))
-    _rod(bike, Vector3(0, 1.47, 0.16), Vector3(0, 1.92, -0.22), 0.19, Color(0.92, 0.18, 0.055))
-    _sphere(bike, 0.22, Vector3(0, 2.05, -0.28), Color(0.88, 0.48, 0.31), Vector3(0.88, 1.0, 0.88))
-    _sphere(bike, 0.255, Vector3(0, 2.22, -0.30), Color(0.96, 0.72, 0.035), Vector3(1.0, 0.82, 1.05))
-    _box(bike, Vector3(0.40, 0.07, 0.24), Vector3(0, 2.14, -0.12), Color(0.96, 0.72, 0.035))
+    # Pengendara dibangun pada pivot agar badan ikut condong ketika berbelok.
+    rider_upper_body = Node3D.new()
+    rider_upper_body.position = Vector3(0, 1.47, 0.16)
+    bike.add_child(rider_upper_body)
+    _sphere(rider_upper_body, 0.20, Vector3.ZERO, Color(0.88, 0.48, 0.31), Vector3(0.85, 1.0, 0.9))
+    _rod(rider_upper_body, Vector3.ZERO, Vector3(0, 0.45, -0.38), 0.19, Color(0.92, 0.18, 0.055))
+    _sphere(rider_upper_body, 0.22, Vector3(0, 0.58, -0.44), Color(0.88, 0.48, 0.31), Vector3(0.88, 1.0, 0.88))
+    _sphere(rider_upper_body, 0.255, Vector3(0, 0.75, -0.46), Color(0.96, 0.72, 0.035), Vector3(1.0, 0.82, 1.05))
+    _box(rider_upper_body, Vector3(0.40, 0.07, 0.24), Vector3(0, 0.67, -0.28), Color(0.96, 0.72, 0.035))
     for side in [-1.0, 1.0]:
-        _rod(bike, Vector3(side * 0.14, 1.82, -0.16), Vector3(side * 0.34, 1.43, -0.60), 0.075, Color(0.88, 0.48, 0.31))
-        _sphere(bike, 0.09, Vector3(side * 0.34, 1.43, -0.60), Color(0.08, 0.08, 0.08))
+        _rod(rider_upper_body, Vector3(side * 0.14, 0.35, -0.32), Vector3(side * 0.34, -0.04, -0.76), 0.075, Color(0.88, 0.48, 0.31))
+        _sphere(rider_upper_body, 0.09, Vector3(side * 0.34, -0.04, -0.76), Color(0.08, 0.08, 0.08))
         _create_rider_leg(side, dark)
+
+    # Debu halus dari roda belakang ketika sepeda melaju.
+    dust_particles = CPUParticles3D.new()
+    dust_particles.position = Vector3(0, 0.34, 0.96)
+    dust_particles.amount = 28
+    dust_particles.lifetime = 0.75
+    dust_particles.emitting = false
+    dust_particles.direction = Vector3(0, 0.35, 1)
+    dust_particles.spread = 28.0
+    dust_particles.gravity = Vector3(0, -1.4, 0)
+    dust_particles.initial_velocity_min = 0.35
+    dust_particles.initial_velocity_max = 1.0
+    dust_particles.scale_amount_min = 0.035
+    dust_particles.scale_amount_max = 0.10
+    dust_particles.color = Color(0.55, 0.43, 0.29, 0.48)
+    var dust_mesh := SphereMesh.new()
+    dust_mesh.radius = 0.22
+    dust_mesh.height = 0.44
+    dust_particles.mesh = dust_mesh
+    bike.add_child(dust_particles)
 
 
 func _create_rider_leg(side: float, dark: Color) -> void:
